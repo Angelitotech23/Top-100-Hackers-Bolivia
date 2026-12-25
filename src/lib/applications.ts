@@ -9,6 +9,9 @@ import {
   readApplication,
   readProfile,
   toSeat,
+  verifiedEmails,
+  CONSENT_VERSION,
+  CONSENTS,
   type Seat,
 } from "@/lib/domain"
 
@@ -39,7 +42,7 @@ type ClerkUserLike = {
   imageUrl: string
   hasImage: boolean
   primaryEmailAddressId: string | null
-  emailAddresses: { id: string; emailAddress: string }[]
+  emailAddresses: { id: string; emailAddress: string; verification?: { status?: string | null } | null }[]
   publicMetadata: unknown
   privateMetadata: unknown
 }
@@ -52,10 +55,6 @@ export function primaryEmail(user: Pick<ClerkUserLike, "primaryEmailAddressId" |
   )
 }
 
-export function userEmails(user: Pick<ClerkUserLike, "emailAddresses"> | null | undefined) {
-  return user?.emailAddresses.map((item) => item.emailAddress) ?? []
-}
-
 export function isAdminEmail(email: string | null | undefined) {
   const allowed = (process.env.RANKING_ADMIN_EMAILS ?? "")
     .split(",")
@@ -65,7 +64,8 @@ export function isAdminEmail(email: string | null | undefined) {
 }
 
 export function isAdminUser(user: Pick<ClerkUserLike, "emailAddresses"> | null | undefined) {
-  return userEmails(user).some((email) => isAdminEmail(email))
+  // Solo cuentan correos verificados: cualquiera puede agregar uno ajeno sin verificarlo.
+  return verifiedEmails(user?.emailAddresses).some((email) => isAdminEmail(email))
 }
 
 export function applicationFields(item: ApplicationRecord): ApplicationRecord {
@@ -89,9 +89,13 @@ export function applicationFields(item: ApplicationRecord): ApplicationRecord {
 
 export async function requireUser() {
   await connection()
-  const user = await currentUser()
-  if (!user) return null
-  return user
+  try {
+    return await currentUser()
+  } catch (error) {
+    // Una cuenta recién borrada puede conservar la sesión unos segundos.
+    if ((error as { status?: number }).status === 404) return null
+    throw error
+  }
 }
 
 async function fetchApplications(): Promise<StoredApplication[]> {
@@ -170,6 +174,34 @@ export async function saveApplication(userId: string, application: ApplicationRe
     publicMetadata: { application: { ...visible, pitch: null } },
     privateMetadata: { application: { pitch } },
   })
+}
+
+export async function saveConsent(userId: string) {
+  const client = await clerkClient()
+  await client.users.updateUserMetadata(userId, {
+    privateMetadata: {
+      consent: {
+        version: CONSENT_VERSION,
+        acceptedAt: new Date().toISOString(),
+        accepted: CONSENTS.map((item) => item.id),
+        withdrawnAt: null,
+      },
+    },
+  })
+}
+
+// Borra la ficha y el perfil. Queda solo la constancia del consentimiento y de su retiro.
+export async function removeApplicationData(userId: string) {
+  const client = await clerkClient()
+  await client.users.updateUserMetadata(userId, {
+    publicMetadata: { application: null, profile: null },
+    privateMetadata: { application: null, consent: { withdrawnAt: new Date().toISOString() } },
+  })
+}
+
+export async function removeUser(userId: string) {
+  const client = await clerkClient()
+  await client.users.deleteUser(userId)
 }
 
 export { APPLICATION_CACHE_TAG }

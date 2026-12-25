@@ -7,12 +7,16 @@ import {
   applicationFields,
   isAdminUser,
   listApplications,
+  removeApplicationData,
+  removeUser,
   requireUser,
   saveApplication,
+  saveConsent,
   saveProfile,
 } from "@/lib/applications"
 import {
   BOARD_SIZE,
+  hasAllConsents,
   isAliasTaken,
   isProfileComplete,
   parseApplication,
@@ -26,8 +30,9 @@ export type FormState = {
   done: boolean
 }
 
-function refresh(ranks: Array<number | null | undefined> = []) {
-  revalidateTag(APPLICATION_CACHE_TAG, "max")
+// now: cuando alguien esconde o borra datos, no se sirve la copia anterior.
+function refresh(ranks: Array<number | null | undefined> = [], { now = false } = {}) {
+  revalidateTag(APPLICATION_CACHE_TAG, now ? { expire: 0 } : "max")
   revalidatePath("/")
   revalidatePath("/ranking")
   revalidatePath("/perfil")
@@ -51,11 +56,8 @@ export async function submitProfile(_prev: FormState, formData: FormData): Promi
   if (!parsed.ok) return { error: parsed.error, done: false }
 
   await saveProfile(user.id, parsed.value)
-  refresh()
-  if (isProfileComplete(parsed.value, user.hasImage)) {
-    redirect("/postular")
-  }
-  return { error: "Guarda una foto de perfil desde el menú de tu cuenta para completar el perfil.", done: false }
+  refresh([], { now: true })
+  redirect("/postular")
 }
 
 export async function submitApplication(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -65,12 +67,16 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
   }
 
   const profile = readProfile(user.publicMetadata)
-  if (!isProfileComplete(profile, user.hasImage)) {
+  if (!isProfileComplete(profile)) {
     redirect("/perfil?aviso=perfil")
   }
 
   const parsed = parseApplication(formData)
   if (!parsed.ok) return { error: parsed.error, done: false }
+
+  if (!hasAllConsents(formData)) {
+    return { error: "Para postular tienes que marcar todas las casillas obligatorias.", done: false }
+  }
 
   const applications = await listApplications()
   if (isAliasTaken(parsed.value.alias, applications, user.id)) {
@@ -85,6 +91,7 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
     reviewNote: "",
   }
 
+  await saveConsent(user.id)
   await saveApplication(user.id, application)
   refresh()
   redirect("/mi-postulacion")
@@ -158,4 +165,26 @@ export async function reviewApplication(_prev: FormState, formData: FormData): P
   })
   refresh([previousRank, rank])
   redirect("/revision")
+}
+
+export async function withdrawApplication(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser()
+  if (!user) return { error: "Entra con tu cuenta antes de retirar tu ficha.", done: false }
+  if (formData.get("confirm") !== "on") return { error: "Marca la casilla para confirmar.", done: false }
+
+  const rank = (await listApplications()).find((item) => item.userId === user.id)?.rank
+  await removeApplicationData(user.id)
+  refresh([rank], { now: true })
+  return { error: "", done: true }
+}
+
+export async function deleteAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser()
+  if (!user) return { error: "Entra con tu cuenta antes de borrarla.", done: false }
+  if (formData.get("confirm") !== "on") return { error: "Marca la casilla para confirmar.", done: false }
+
+  const rank = (await listApplications()).find((item) => item.userId === user.id)?.rank
+  await removeUser(user.id)
+  refresh([rank], { now: true })
+  redirect("/cuenta-borrada")
 }

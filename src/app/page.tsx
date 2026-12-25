@@ -92,7 +92,7 @@ export default async function HomePage() {
           <ol className="mt-6 space-y-4 text-sm leading-6">
             {[
               ["01", "Entras con Clerk", "Correo o Google. Sin sesión no se envía ninguna postulación."],
-              ["02", "Completas tu perfil", "Bio, LinkedIn y foto de tu cuenta. Sin eso no se abre el formulario de ficha."],
+              ["02", "Completas tu perfil", "Bio y LinkedIn; la foto es opcional. Sin eso no se abre el formulario de ficha."],
               ["03", "Cuentas un logro público", "CTF, bug bounty autorizado, investigación, defensa, hardware o educación."],
               ["04", "La mesa asigna el puesto", "Aprueba, observa o te coloca en el número que merezca la ficha. Postular no reserva el 33 ni ningún otro."],
             ].map(([step, title, copy], index) => (

@@ -19,12 +19,12 @@ export default async function ProfilePage({
 
   const profile = readProfile(user.publicMetadata)
   const params = await searchParams
-  const incomplete = !isProfileComplete(profile, user.hasImage)
+  const incomplete = !isProfileComplete(profile)
   const notice =
     params.aviso === "perfil"
       ? "Completa tu perfil antes de postular."
       : incomplete
-        ? "Para postular hacen falta bio, LinkedIn y una foto en tu cuenta de Clerk."
+        ? "Para postular hacen falta bio y LinkedIn."
         : undefined
 
   return (
@@ -38,7 +38,7 @@ export default async function ProfilePage({
         <CardHeader>
           <CardTitle>Datos visibles</CardTitle>
           <CardDescription>
-            El título, la bio, el LinkedIn y las redes salen en tu ficha si te aprueban. El nombre real solo si lo marcas.
+            El título, la bio, el LinkedIn y las redes salen en tu ficha si te aprueban. El nombre real y la foto, solo si los marcas.
           </CardDescription>
         </CardHeader>
         <CardContent>

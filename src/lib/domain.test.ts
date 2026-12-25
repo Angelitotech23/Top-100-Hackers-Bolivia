@@ -2,7 +2,12 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   BIO_MAX,
+  CONSENTS,
   TITLE_MAX,
+  consentField,
+  hasAllConsents,
+  toSeat,
+  verifiedEmails,
   isAliasTaken,
   isProfileComplete,
   parseApplication,
@@ -110,19 +115,19 @@ test("isAliasTaken detecta conflicto y excluye al propio usuario", () => {
   assert.equal(isAliasTaken("nuevo", others, "user_c"), false)
 })
 
-test("isProfileComplete exige bio, LinkedIn y hasImage", () => {
+test("isProfileComplete exige bio y LinkedIn, no foto", () => {
   const profile = {
     showRealName: false,
+    showPhoto: false,
     title: "",
     bio: "Investigo y compito desde El Alto.",
     linkedinUrl: "https://www.linkedin.com/in/ande-null",
     socialLinks: [],
   }
-  assert.equal(isProfileComplete(profile, true), true)
-  assert.equal(isProfileComplete(profile, false), false)
-  assert.equal(isProfileComplete({ ...profile, bio: "" }, true), false)
-  assert.equal(isProfileComplete({ ...profile, linkedinUrl: "https://example.com" }, true), false)
-  assert.equal(isProfileComplete(null, true), false)
+  assert.equal(isProfileComplete(profile), true)
+  assert.equal(isProfileComplete({ ...profile, bio: "" }), false)
+  assert.equal(isProfileComplete({ ...profile, linkedinUrl: "https://example.com" }), false)
+  assert.equal(isProfileComplete(null), false)
 })
 
 test("readApplication junta el pitch privado y descarta un rank inválido", () => {
@@ -227,4 +232,35 @@ test("readApplication migra specialty string al array roles", () => {
 test("safeHttpsUrl ignora protocolos peligrosos", () => {
   assert.equal(safeHttpsUrl("javascript:alert(1)"), null)
   assert.equal(safeHttpsUrl("https://ctftime.org/team/1"), "https://ctftime.org/team/1")
+})
+
+test("hasAllConsents exige cada casilla obligatoria", () => {
+  const all = Object.fromEntries(CONSENTS.map((item) => [consentField(item.id), "on"]))
+  assert.equal(hasAllConsents(form(all)), true)
+  for (const item of CONSENTS) {
+    const data = form(all)
+    data.delete(consentField(item.id))
+    assert.equal(hasAllConsents(data), false)
+  }
+})
+
+test("verifiedEmails descarta correos sin verificar", () => {
+  const emails = [
+    { emailAddress: "si@example.com", verification: { status: "verified" } },
+    { emailAddress: "no@example.com", verification: { status: "unverified" } },
+    { emailAddress: "nada@example.com", verification: null },
+  ]
+  assert.deepEqual(verifiedEmails(emails), ["si@example.com"])
+})
+
+test("toSeat muestra la foto solo con permiso", () => {
+  const application = readApplication({
+    application: { alias: "ande.null", department: "La Paz", roles: ["ctf"], status: "aprobada", rank: 1 },
+  })
+  assert.ok(application)
+  const identity = { hasImage: true, imageUrl: "https://example.com/foto.png" }
+  const profile = readProfile({ profile: { bio: "Hola", showPhoto: false } })
+  assert.equal(toSeat(1, application ?? undefined, { ...identity, profile }).imageUrl, null)
+  const allowed = readProfile({ profile: { bio: "Hola", showPhoto: true } })
+  assert.equal(toSeat(1, application ?? undefined, { ...identity, profile: allowed }).imageUrl, identity.imageUrl)
 })

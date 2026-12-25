@@ -9,6 +9,12 @@ export function SiteFooter() {
           <Link href="/reglamento" className="hover:text-foreground">
             Reglamento
           </Link>
+          <Link href="/privacidad" className="hover:text-foreground">
+            Privacidad
+          </Link>
+          <Link href="/terminos" className="hover:text-foreground">
+            Términos
+          </Link>
           <Link href="/postular" className="hover:text-foreground">
             Enviar postulación
           </Link>

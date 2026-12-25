@@ -13,6 +13,7 @@ import {
   socialLabel,
 } from "@/lib/domain"
 import { RoleChips } from "@/components/role-chips"
+import { DataControls } from "@/components/data-controls"
 
 export const metadata = {
   title: "Mi postulación",
@@ -23,7 +24,7 @@ export default async function MyApplicationPage() {
   if (!user) redirect("/sign-in")
   const application = readApplication(user.publicMetadata, user.privateMetadata)
   const profile = readProfile(user.publicMetadata)
-  const complete = isProfileComplete(profile, user.hasImage)
+  const complete = isProfileComplete(profile)
   const name = application
     ? publicDisplayName(application.alias, profile, user)
     : publicDisplayName(user.firstName || "Tu perfil", profile, user)
@@ -99,6 +100,7 @@ export default async function MyApplicationPage() {
           </Link>
         </div>
       )}
+      <DataControls />
     </div>
   )
 }

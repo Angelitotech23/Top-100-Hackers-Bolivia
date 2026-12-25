@@ -72,6 +72,7 @@ export type SocialLink = {
 
 export type ProfileRecord = {
   showRealName: boolean
+  showPhoto: boolean
   title: string
   bio: string
   linkedinUrl: string
@@ -347,11 +348,14 @@ export function parseProfile(formData: FormData): { ok: true; value: ProfileReco
 
   const showRaw = formData.get("showRealName")
   const showRealName = showRaw === "on" || showRaw === "true"
+  const photoRaw = formData.get("showPhoto")
+  const showPhoto = photoRaw === "on" || photoRaw === "true"
 
   return {
     ok: true,
     value: {
       showRealName,
+      showPhoto,
       title,
       bio,
       linkedinUrl,
@@ -387,6 +391,7 @@ export function readProfile(publicMetadata: unknown): ProfileRecord | null {
   const bio = typeof value.bio === "string" ? clean(value.bio, BIO_MAX) : ""
   return {
     showRealName: value.showRealName === true,
+    showPhoto: value.showPhoto === true,
     title: typeof value.title === "string" ? clean(value.title, TITLE_MAX) : "",
     bio,
     linkedinUrl,
@@ -394,8 +399,8 @@ export function readProfile(publicMetadata: unknown): ProfileRecord | null {
   }
 }
 
-export function isProfileComplete(profile: ProfileRecord | null | undefined, hasImage: boolean) {
-  if (!profile || !hasImage) return false
+export function isProfileComplete(profile: ProfileRecord | null | undefined) {
+  if (!profile) return false
   if (profile.bio.trim().length === 0) return false
   return Boolean(linkedinHttpsUrl(profile.linkedinUrl))
 }
@@ -472,7 +477,7 @@ export function toSeat(
     open: false,
     alias: application.alias,
     displayName: publicDisplayName(application.alias, profile, extras ?? {}),
-    imageUrl: extras?.hasImage && extras.imageUrl ? extras.imageUrl : null,
+    imageUrl: profile?.showPhoto && extras?.hasImage && extras.imageUrl ? extras.imageUrl : null,
     roles: application.roles,
     roleLabels: roleLabels(application.roles),
     specialty: application.roles[0] ?? null,
@@ -492,4 +497,37 @@ export function toSeat(
 
 export function rankLabel(rank: number) {
   return String(rank).padStart(2, "0")
+}
+
+// Cambia la versión cuando cambie el aviso, los términos o lo que se publica.
+export const CONSENT_VERSION = "1.0"
+
+export const CONSENTS = [
+  { id: "adult", label: "Declaro que tengo 18 años o más." },
+  { id: "terms", label: "Leí y acepto los Términos de uso y el Reglamento de Puntaje." },
+  {
+    id: "processing",
+    label: "Autorizo que traten mis datos para evaluar y verificar mi postulación, según el Aviso de privacidad.",
+  },
+  {
+    id: "publication",
+    label:
+      "Autorizo que, si me aprueban, se publiquen en el ranking mi alias, puesto, título, bio, ciudad, roles, años, logro, handles y enlaces.",
+  },
+  { id: "transfer", label: "Autorizo que mis datos se guarden y procesen en servidores fuera de mi país." },
+  { id: "truthful", label: "La evidencia es mía o tengo permiso para presentarla, y es verdadera." },
+] as const
+
+export function consentField(id: string) {
+  return `consent_${id}`
+}
+
+export function hasAllConsents(formData: FormData) {
+  return CONSENTS.every((item) => formData.get(consentField(item.id)) === "on")
+}
+
+type EmailLike = { emailAddress: string; verification?: { status?: string | null } | null }
+
+export function verifiedEmails(emails: readonly EmailLike[] | null | undefined) {
+  return (emails ?? []).filter((item) => item.verification?.status === "verified").map((item) => item.emailAddress)
 }

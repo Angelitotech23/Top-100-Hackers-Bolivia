@@ -49,11 +49,11 @@ export function ProfileForm({
           </div>
         )}
         <div className="min-w-0 flex-1 text-sm">
-          <p className="font-medium">Foto de Clerk</p>
+          <p className="font-medium">Foto de tu cuenta (opcional)</p>
           <p className="text-muted-foreground">
             {hasImage
               ? "Esta es la imagen de tu cuenta. Cámbiala desde el menú de usuario."
-              : "Sube una foto desde el menú de tu cuenta. Sin foto no puedes postular."}
+              : "Puedes subirla desde el menú de tu cuenta. No es obligatoria."}
           </p>
         </div>
         <UserButton />
@@ -67,6 +67,16 @@ export function ProfileForm({
           className="mt-0.5 size-4 accent-primary"
         />
         <span>Mostrar mi nombre real de Clerk junto al alias en el tablero.</span>
+      </label>
+
+      <label className="flex items-start gap-3 text-sm leading-5">
+        <input
+          name="showPhoto"
+          type="checkbox"
+          defaultChecked={current?.showPhoto ?? false}
+          className="mt-0.5 size-4 accent-primary"
+        />
+        <span>Mostrar mi foto en el ranking.</span>
       </label>
 
       <div className="grid gap-2">

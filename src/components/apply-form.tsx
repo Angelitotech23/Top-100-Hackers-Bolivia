@@ -1,12 +1,13 @@
 "use client"
 
+import Link from "next/link"
 import { useActionState } from "react"
 import { submitApplication, type FormState } from "@/app/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { DEPARTMENTS, ROLES, ROLES_MAX, type ApplicationRecord } from "@/lib/domain"
+import { CONSENTS, DEPARTMENTS, ROLES, ROLES_MAX, consentField, type ApplicationRecord } from "@/lib/domain"
 import { nativeControlClassName } from "@/lib/utils"
 
 const initialState: FormState = { error: "", done: false }
@@ -137,6 +138,30 @@ export function ApplyForm({ current }: { current: ApplicationRecord | null }) {
           proyectos propios. No postulo por accesos no autorizados.
         </span>
       </label>
+      <fieldset className="grid gap-3">
+        <legend className="text-sm font-medium">Privacidad y términos</legend>
+        <p className="text-sm text-muted-foreground">
+          Antes de marcar, lee el{" "}
+          <Link href="/privacidad" target="_blank" className="text-primary hover:underline">
+            Aviso de privacidad
+          </Link>
+          , los{" "}
+          <Link href="/terminos" target="_blank" className="text-primary hover:underline">
+            Términos de uso
+          </Link>{" "}
+          y el{" "}
+          <Link href="/reglamento" target="_blank" className="text-primary hover:underline">
+            Reglamento
+          </Link>
+          .
+        </p>
+        {CONSENTS.map((item) => (
+          <label key={item.id} className="flex items-start gap-3 text-sm leading-5">
+            <input name={consentField(item.id)} type="checkbox" required className="mt-0.5 size-4 accent-primary" />
+            <span>{item.label}</span>
+          </label>
+        ))}
+      </fieldset>
       <Button type="submit" disabled={pending} className="h-10">
         {pending ? "Enviando…" : current ? "Actualizar postulación" : "Enviar postulación"}
       </Button>

@@ -37,7 +37,7 @@ export default async function ApplyPage() {
 
   const user = await requireUser()
   if (!user) redirect("/sign-in")
-  if (!isProfileComplete(readProfile(user.publicMetadata), user.hasImage)) {
+  if (!isProfileComplete(readProfile(user.publicMetadata))) {
     redirect("/perfil?aviso=perfil")
   }
   const current = readApplication(user.publicMetadata, user.privateMetadata)
@@ -53,7 +53,10 @@ export default async function ApplyPage() {
       <Card className="mt-8">
         <CardHeader>
           <CardTitle>Ficha pública</CardTitle>
-          <CardDescription>El alias, el logro y la evidencia pueden verse si entras al ranking. El texto de motivación no se publica.</CardDescription>
+          <CardDescription>
+            Si entras al ranking se ven tu alias, ciudad, roles, años, handles, logro y evidencia. La motivación no se
+            publica.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <ApplyForm current={current} />
